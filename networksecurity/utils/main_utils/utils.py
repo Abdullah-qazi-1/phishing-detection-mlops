@@ -4,8 +4,7 @@ from networksecurity.logging.logger import logging
 import os, sys
 import numpy as np
 import pickle
-from sklearn.metrics import r2_score
-from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
 def read_yaml_file(file_path: str) -> dict:
     try:
@@ -61,26 +60,17 @@ def load_numpy_array_data(file_path: str) -> np.array:
         raise NetworkSecurityException(e, sys) from e
 
 def evaluate_models(X_train, y_train, X_test, y_test, models, param):
+    """Select candidates by training-only macro-F1; reserve holdout for evaluation."""
     try:
         report = {}
-        for i in range(len(list(models))):
-            model = list(models.values())[i]
-            para = param[list(models.keys())[i]]
-
-            gs = GridSearchCV(model, para, cv=3)
-            gs.fit(X_train, y_train)
-
-            model.set_params(**gs.best_params_)
-            model.fit(X_train, y_train)
-
-            y_train_pred = model.predict(X_train)
-            y_test_pred = model.predict(X_test)
-
-            train_model_score = r2_score(y_train, y_train_pred)
-            test_model_score = r2_score(y_test, y_test_pred)
-
-            report[list(models.keys())[i]] = test_model_score
-
+        cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+        for name, model in models.items():
+            if "random_state" in model.get_params():
+                model.set_params(random_state=42)
+            search = GridSearchCV(model, param[name], cv=cv, scoring="f1_macro")
+            search.fit(X_train, y_train)
+            models[name] = search.best_estimator_
+            report[name] = float(search.best_score_)
         return report
     except Exception as e:
         raise NetworkSecurityException(e, sys)
