@@ -19,11 +19,42 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v3
 
-      - name: Lint code
-        run: echo "Linting repository"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      - name: Run unit tests
-        run: echo "Running unit tests"
+      - name: Install benchmark dependencies
+        run: python -m pip install pandas==2.2.3 scikit-learn==1.8.0 pyyaml
+
+      - name: Check Python syntax
+        run: python -m compileall -q networksecurity app.py benchmark.py
+
+      - name: Run reproducible offline benchmark
+        run: python benchmark.py > ci-benchmark.json
+
+      - name: Verify held-out evaluation
+        run: |
+          python - <<'PYTEST'
+          import json
+          from sklearn.datasets import make_classification
+          from sklearn.model_selection import train_test_split
+          from sklearn.tree import DecisionTreeClassifier
+          from networksecurity.utils.main_utils.utils import evaluate_models
+
+          with open("ci-benchmark.json") as f:
+              result = json.load(f)
+          assert result["holdout_rows"] > 0
+          assert 0 <= result["holdout_macro_f1"] <= 1
+          X, y = make_classification(n_samples=120, n_features=5, random_state=42)
+          train, test, train_y, test_y = train_test_split(X, y, random_state=42)
+          params = {"tree": {"max_depth": [2, 3]}}
+          scores = evaluate_models(train, train_y, test, test_y, {"tree": DecisionTreeClassifier()}, params)
+          changed = evaluate_models(train, train_y, test, 1-test_y, {"tree": DecisionTreeClassifier()}, params)
+          assert scores == changed, "Holdout labels affected model selection"
+          print("Model-selection regression test passed.")
+          print("Holdout macro-F1:", result["holdout_macro_f1"])
+          PYTEST
 
   build-and-push-ecr-image:
     # Disabled for this practice project; re-enable when AWS is configured.
