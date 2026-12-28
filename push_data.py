@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 MONGO_DB_URL = os.getenv("MONGO_DB_URL")
-print(MONGO_DB_URL)
 
 import certifi
 ca = certifi.where()
@@ -35,6 +34,8 @@ class NetworkDataExtract():
 
     def insert_data_mongodb(self, records, database, collection):
         try:
+            if not MONGO_DB_URL:
+                raise ValueError("Set MONGO_DB_URL before importing records.")
             self.mongo_client = pymongo.MongoClient(MONGO_DB_URL)
             self.database = self.mongo_client[database]
             self.collection = self.database[collection]
@@ -49,6 +50,6 @@ if __name__ == '__main__':
     Collection = "NetworkData"
     networkobj = NetworkDataExtract()
     records = networkobj.csv_to_json_convertor(file_path=FILE_PATH)
-    print(records)
+    print(f"Prepared {len(records)} records for import.")
     no_of_records = networkobj.insert_data_mongodb(records, DATABASE, Collection)
     print(no_of_records)
