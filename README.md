@@ -50,3 +50,24 @@ Open [the local API documentation](http://127.0.0.1:8080/docs). Keep the server 
 ## Evaluation
 
 The sample output illustrates the response format. It does not establish accuracy. For a reproducible comparison, record the split, model version, precision, recall and false-positive count on the same labeled holdout for each run.
+
+
+### Reproducible offline benchmark
+
+The bundled CSV contains 11,055 rows and 30 features. The independent benchmark removes 5,206 identical rows and keeps identical feature vectors in the same split, including conflicting labels. Models are compared using three-fold grouped cross-validation on training data only; the holdout is reserved for final evaluation.
+
+| Candidate | Training CV macro-F1 |
+| --- | ---: |
+| Logistic regression | 92.15% |
+| Random forest | 95.04% |
+
+**Selected model: Random forest.** On 1,169 held-out rows: accuracy **95.98%**, macro-F1 **95.98%**, macro-precision **95.97%**, macro-recall **96.01%**. Confusion matrix (original -1/1 labels mapped to 0/1; rows actual, columns predicted): `[[574, 29], [18, 548]]`. The benchmark is a static dataset evaluation, not a claim about live phishing detection or the deployed API.
+
+Run independently of MongoDB, AWS and DagsHub using Python and the evaluated package versions:
+
+```bash
+python -m pip install pandas==2.2.3 scikit-learn==1.8.0
+python benchmark.py
+```
+
+[Benchmark code](benchmark.py) · [Measured results](benchmark-results.json)
