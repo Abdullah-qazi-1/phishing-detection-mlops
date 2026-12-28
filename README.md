@@ -20,8 +20,8 @@ The training pipeline separates validation, transformation and model fitting. Th
 ## Local setup
 
 ```bash
-git clone https://github.com/Abdullah-qazi-1/End-to-End-Mloops-Project-.git
-cd End-to-End-Mloops-Project-
+git clone https://github.com/Abdullah-qazi-1/phishing-detection-mlops.git
+cd phishing-detection-mlops
 python -m venv .venv
 ```
 
